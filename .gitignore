@@ -1,0 +1,12 @@
+node_modules/
+.local-tools/
+.data/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+test-results/
+*.log
+.DS_Store
+.vscode/
