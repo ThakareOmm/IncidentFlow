@@ -16,6 +16,12 @@ export const serviceFields = z.strictObject({
   description: z.string().trim().max(300).default(""),
   icon: z.enum(serviceIcons).default("server"),
 });
+export const incidentQuery = z.strictObject({
+  service: id.optional(),
+  priority: z.enum(priorities).optional(),
+  status: z.enum(stages).optional(),
+  search: z.string().trim().max(120).optional(),
+});
 export const incidentFields = z.strictObject({
   title: label(120),
   description: z.string().trim().max(2000).default(""),

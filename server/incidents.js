@@ -1,7 +1,13 @@
 import { Router } from "express";
 import { User, Service, Incident } from "./models.js";
 import { check } from "./errors.js";
-import { id, incidentFields, editFields, updateFields } from "./validation.js";
+import {
+  id,
+  incidentQuery,
+  incidentFields,
+  editFields,
+  updateFields,
+} from "./validation.js";
 import { nextStage } from "../shared/incidents.js";
 
 export const incidents = Router();
@@ -34,16 +40,9 @@ async function load(idValue, version) {
 }
 
 incidents.get("/", async (req, res) => {
-  const { service, status, priority, search } = req.query;
-  const filter = {};
-  if (service) filter.service = id.parse(service);
-  if (typeof status === "string") filter.status = status;
-  if (typeof priority === "string") filter.priority = priority;
-  if (typeof search === "string") {
-    const term = search
-      .trim()
-      .slice(0, 120)
-      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const { search, ...filter } = incidentQuery.parse(req.query);
+  if (search) {
+    const term = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.title = new RegExp(term, "i");
   }
   res.json(

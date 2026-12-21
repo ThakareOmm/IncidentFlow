@@ -16,13 +16,15 @@ export function errors(err, req, res, next) {
   if (err.code === 11000)
     return res
       .status(409)
-      .json({ error: "This email or service name already exists." });
-  if (err instanceof mongoose.Error.VersionError)
-    return res
-      .status(409)
       .json({
-        error: "Another change was saved first. Refresh and try again.",
+        error: err.keyPattern?.email
+          ? "This email is already registered."
+          : "This service name is already in use.",
       });
+  if (err instanceof mongoose.Error.VersionError)
+    return res.status(409).json({
+      error: "Another change was saved first. Refresh and try again.",
+    });
   if (err.type === "entity.parse.failed")
     return res.status(400).json({ error: "Invalid JSON." });
   if (err.type === "entity.too.large")

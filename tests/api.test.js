@@ -100,6 +100,7 @@ test("rejects bad input, missing references, duplicate services and malformed JS
     .post("/api/incidents")
     .send({ ...payload(), service: new mongoose.Types.ObjectId() })
     .expect(400);
+  await agent.get("/api/incidents?priority=critical").expect(400);
   await agent.get("/api/incidents/bad").expect(400);
   await agent
     .get("/api/incidents/" + new mongoose.Types.ObjectId())

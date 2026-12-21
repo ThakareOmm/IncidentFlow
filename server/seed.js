@@ -122,8 +122,11 @@ export async function seedDemo() {
     for (let offset = 0; offset < count; offset++) {
       const n = records.length;
       const service = (n + offset) % catalog.length;
+      const overnight = index < 28 && offset >= count - ((index * 5) % 4);
       const start =
-        midnight - (29 - index) * 86400000 + (6 + offset * 2) * 3600000;
+        midnight -
+        (29 - index) * 86400000 +
+        (overnight ? 1430 + offset : 360 + offset * 120) * 60000;
       const minutes = [25, 71, 33, 48, 64, 156, 82, 37, 92][n % 9];
       record(
         past[(index + offset) % 6] + " on " + catalog[service][0],

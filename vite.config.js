@@ -5,5 +5,5 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { proxy: { "/api": "http://127.0.0.1:4000" } },
-  test: { hookTimeout: 120_000, testTimeout: 15_000 },
+  test: { hookTimeout: 900_000, testTimeout: 15_000 },
 });

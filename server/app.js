@@ -9,15 +9,14 @@ import { serviceFields, id } from "./validation.js";
 import { incidents } from "./incidents.js";
 import { serviceHealth } from "../shared/incidents.js";
 
-async function listServices() {
-  const [services, active] = await Promise.all([
-    Service.find().sort({ createdAt: 1, _id: 1 }).lean(),
-    Incident.find({ status: { $ne: "Resolved" } })
-      .select("priority service status")
-      .lean(),
-  ]);
+const serviceCatalog = () =>
+  Service.find().sort({ createdAt: 1, _id: 1 }).lean();
+const openIncidents = () => Incident.find({ status: { $ne: "Resolved" } });
+
+function withHealth(services, active) {
+  const byService = Map.groupBy(active, (incident) => String(incident.service));
   return services.map(({ _id, name, description, icon }) => {
-    const affected = active.filter((i) => i.service.equals(_id));
+    const affected = byService.get(String(_id)) ?? [];
     return {
       _id,
       name,
@@ -55,10 +54,8 @@ export function createApp(options) {
 
   app.get("/api/status", async (req, res) => {
     const [services, active, recent] = await Promise.all([
-      listServices(),
-      Incident.find({ status: { $ne: "Resolved" } })
-        .sort({ createdAt: -1 })
-        .lean(),
+      serviceCatalog(),
+      openIncidents().sort({ createdAt: -1 }).lean(),
       Incident.find({ status: "Resolved" })
         .sort({ resolvedAt: -1 })
         .limit(5)
@@ -67,12 +64,14 @@ export function createApp(options) {
     // Explicit allowlist keeps internal notes, user IDs and descriptions private.
     res.json({
       health: serviceHealth(active),
-      services: services.map(({ _id, name, icon, health }) => ({
-        _id,
-        name,
-        icon,
-        health,
-      })),
+      services: withHealth(services, active).map(
+        ({ _id, name, icon, health }) => ({
+          _id,
+          name,
+          icon,
+          health,
+        }),
+      ),
       incidents: [...active, ...recent].map(
         ({
           number,
@@ -100,7 +99,13 @@ export function createApp(options) {
   app.get("/api/users", async (req, res) =>
     res.json(await User.find().select("name").sort({ name: 1 })),
   );
-  app.get("/api/services", async (req, res) => res.json(await listServices()));
+  app.get("/api/services", async (req, res) => {
+    const [services, active] = await Promise.all([
+      serviceCatalog(),
+      openIncidents().select("priority service status").lean(),
+    ]);
+    res.json(withHealth(services, active));
+  });
   app.post("/api/services", async (req, res) => {
     res.status(201).json(await Service.create(serviceFields.parse(req.body)));
   });
@@ -108,7 +113,7 @@ export function createApp(options) {
     const service = await Service.findByIdAndUpdate(
       id.parse(req.params.id),
       serviceFields.parse(req.body),
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     check(service, 404, "Service not found.");
     res.json(service);
