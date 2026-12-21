@@ -117,7 +117,16 @@ The browser test requires Google Chrome. Set `BROWSER_CHANNEL=msedge` to use Mic
 
 ## AI development experience
 
-OpenAI Codex assisted with implementation, testing and documentation. The [Code0 review checklist](docs/code0.md) identifies three specific areas for review in the VS Code extension and links to the checks used to verify each one. Code0 feedback has not yet been recorded.
+I used [Code0 (CodeZero)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) in VS Code with Codex as the provider for one read-only review of IncidentFlow. The review covered four development tasks.
+
+| Task | How Code0 helped | Independent check and outcome |
+| --- | --- | --- |
+| Trace dashboard data | Mapped React state and Axios requests to Express | Confirmed that the server computes service health and the browser groups trends by local day. An incident spanning midnight counted on the correct days. |
+| Review MongoDB schemas | Explained references, embedded events and version checks | Inspected the Mongoose schemas. Incident updates use optimistic concurrency, while service edits still lack a client version check. |
+| Check API visibility | Identified public and protected routes | Counted 16 method and route combinations. Signed-out requests returned 200 for public status and 401 for four protected endpoints. |
+| Test overlapping incidents | Walked through two Payment Service incidents | Confirmed that resolving a P2 leaves a monitoring P3 at **Minor issues** until it also resolves. |
+
+The [Code0 development log](docs/code0.md) records the checks and results. OpenAI Codex also assisted with implementation, testing and documentation outside that review.
 
 ## Known limitations
 
